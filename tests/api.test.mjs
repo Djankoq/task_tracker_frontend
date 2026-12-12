@@ -82,6 +82,19 @@ test('a protected 401 clears the JWT and emits the expiration event', async () =
     client.setSessionToken(null)
   }
 })
+test('project member lookup follows the paginated response', async () => {
+  const seen = []
+  const controller = new AbortController()
+  client.apiClient.defaults.adapter = (config) => {
+    assert.equal(config.url, '/projects/1/members')
+    assert.equal(config.signal, controller.signal)
+    assert.equal(config.params.per_page, 100)
+    seen.push(config.params.page)
+    return respond(config, { items: [{ user_id: config.params.page }], total_pages: 2 })
+  }
+  assert.deepEqual(await projectsApi.members(1, controller.signal), [{ user_id: 1 }, { user_id: 2 }])
+  assert.deepEqual(seen, [1, 2])
+})
 test('request interceptor adds current Bearer token without overwriting an explicit token', async () => {
   client.setSessionToken('unit-test-token')
   let authorization
