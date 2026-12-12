@@ -54,11 +54,19 @@ apiClient.interceptors.request.use((config) => {
   }
   return config
 })
-apiClient.interceptors.response.use((response) => response, (cause: unknown) => {
+apiClient.interceptors.response.use((response) => response, async (cause: unknown) => {
   if (axios.isCancel(cause)) return Promise.reject(cause)
-  if (!axios.isAxiosError<ApiErrorBody>(cause)) return Promise.reject(cause)
+  if (!axios.isAxiosError<ApiErrorBody | Blob>(cause)) return Promise.reject(cause)
   const status = cause.response?.status || 0
-  const body = cause.response?.data
+  const payload = cause.response?.data
+  let body: ApiErrorBody | undefined
+  if (payload instanceof Blob) {
+    if (payload.type.startsWith('application/json')) {
+      try { body = JSON.parse(await payload.text()) } catch { /* Use the HTTP status for unreadable errors. */ }
+    }
+  } else {
+    body = payload
+  }
   let message = messages[body?.message || ''] || body?.message || 'Не удалось выполнить запрос.'
   if (status === 401) message = 'Сеанс недействителен или истёк. Подключитесь с действующим токеном.'
   if (status === 403 && !messages[body?.message || '']) message = 'Недостаточно прав для этой операции.'

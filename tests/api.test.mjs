@@ -8,6 +8,7 @@ const client = await server.ssrLoadModule('/src/api/client.ts')
 const { usersApi } = await server.ssrLoadModule('/src/api/users.ts')
 const { projectsApi } = await server.ssrLoadModule('/src/api/projects.ts')
 const { tasksApi } = await server.ssrLoadModule('/src/api/tasks.ts')
+const { createDashboardLoader, reportsApi } = await server.ssrLoadModule('/src/api/reports.ts')
 const { readListParams, positiveId } = await server.ssrLoadModule('/src/utils/listParams.ts')
 const { deadlineBound, nonNegativeInteger, withFilters } = await server.ssrLoadModule('/src/utils/filterParams.ts')
 const { collectPages } = await server.ssrLoadModule('/src/api/options.ts')
@@ -69,6 +70,45 @@ test('response interceptor preserves cancellation and translates connection fail
   await assert.rejects(usersApi.me(), client.isCanceled)
   client.apiClient.defaults.adapter = (config) => Promise.reject(new axios.AxiosError('Network', 'ERR_NETWORK', config))
   await assert.rejects(usersApi.me(), /Нет связи с API/)
+})
+test('dashboard reuses a recent period only for the same session', async () => {
+  const load = createDashboardLoader()
+  const controller = new AbortController()
+  const requests = []
+  const date_to = new Date().toISOString().slice(0, 10)
+  client.apiClient.defaults.adapter = (config) => {
+    requests.push(config.params.period)
+    return respond(config, config.url.endsWith('/kpi') ? { date_to, in_progress_tasks: 2 } : [])
+  }
+  try {
+    client.setSessionToken('report-session-a')
+    const week = await load('week', controller.signal)
+    await load('year', controller.signal)
+    assert.equal(await load('week', controller.signal), week)
+    assert.equal(week.summary.in_progress_tasks, 2)
+    assert.deepEqual(requests, ['week', 'week', 'year', 'year'])
+
+    client.setSessionToken('report-session-b')
+    assert.notEqual(await load('week', controller.signal), week)
+    assert.deepEqual(requests.slice(4), ['week', 'week'])
+  } finally {
+    client.setSessionToken(null)
+  }
+})
+test('PDF download reads JSON errors returned in Blob mode', async () => {
+  client.apiClient.defaults.adapter = (config) => {
+    assert.equal(config.responseType, 'blob')
+    assert.equal(config.url, '/reports/documents/task/42/pdf')
+    return Promise.reject(new axios.AxiosError('Not Found', 'ERR_BAD_REQUEST', config, null, {
+      status: 404,
+      data: new Blob([JSON.stringify({ code: 'not_found', message: 'Task not found' })], { type: 'application/json' }),
+    }))
+  }
+  await assert.rejects(reportsApi.downloadTask(42), (error) => {
+    assert.equal(error.code, 'not_found')
+    assert.equal(error.message, 'Задача не найдена или недоступна.')
+    return true
+  })
 })
 test('invalid persisted URL parameters are normalized and search whitespace omitted', () => {
   assert.equal(positiveId('1.5'), undefined)

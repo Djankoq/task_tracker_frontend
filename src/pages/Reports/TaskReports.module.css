@@ -3,22 +3,26 @@
 .nav a:hover, .nav a[aria-current="page"] { color: var(--primary); }
 .nav a[aria-current="page"] { border-color: var(--primary); }
 .dateRange { color: var(--muted); margin: 0 0 .65rem; font-size: .875rem; }
-.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; margin: 0 0 1.5rem; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; margin: 0 0 1.5rem; }
 .metric { padding: 1.2rem 1.4rem; }
 .metric dt { color: var(--muted); font-size: .875rem; font-weight: 600; }
 .metric dd { margin: .3rem 0 0; font-size: 2.4rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.chart { height: 310px; padding: 0 1.5rem 1rem; }
+.chart { position: relative; height: 310px; padding: 0 1.5rem 1rem; }
 .chartDetails { border-top: 1px solid var(--border); }
 .chartDetails summary { cursor: pointer; padding: .9rem 1.5rem; color: var(--primary); }
+.empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+.presets { display: flex; flex-wrap: wrap; gap: .65rem; padding: 1.25rem 1.5rem 0; }
+.presets button[aria-pressed="true"] { background: #eeedf9; border-color: var(--primary); color: var(--primary); }
 .filters { display: flex; align-items: start; flex-wrap: wrap; gap: .9rem; padding: 1.25rem 1.5rem; }
 .filters > button, .exports { margin-top: 1.7rem; }
 .exports { display: flex; flex-wrap: wrap; gap: .65rem; margin-left: auto; }
 
 @media (max-width: 640px) {
-  .kpis { gap: .5rem; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .metric { padding: .75rem; }
   .metric dd { font-size: 1.8rem; }
   .chart { height: 265px; padding-inline: .7rem; }
+  .presets { padding: 1rem 1rem 0; }
   .filters { padding: 1rem; }
   .exports { margin: 0; }
 }

@@ -10,6 +10,7 @@ import { Button, Input, Loader } from '../../components/ui'
 import { ErrorState } from '../../components/ui/ErrorState'
 import { useSession } from '../../contexts/SessionContext'
 import { useQuery } from '../../hooks/useQuery'
+import { useReportDownload } from '../../hooks/useReportDownload'
 import { useMutation } from '../../hooks/useMutation'
 import { priorityLabels, roleLabels, statusLabels } from '../../types/labels'
 import { positiveId } from '../../utils/listParams'
@@ -35,7 +36,7 @@ function TaskEditor({ task }: { task?: Task }) {
   })
   const [errors, setErrors] = useState<FieldErrors>({})
   const mutation = useMutation()
-  const pdf = useMutation()
+  const pdf = useReportDownload()
   const projects = useQuery(loadProjects)
   const projectId = positiveId(draft.project_id)
   const loadMembers = useCallback((signal: AbortSignal) => projectsApi.members(projectId!, signal), [projectId])
@@ -86,12 +87,13 @@ function TaskEditor({ task }: { task?: Task }) {
     <Link to="/tasks" className={styles.back}>К списку задач</Link>
     <div className={styles.heading}>
       <div><h1>{task ? 'Карточка задачи' : 'Новая задача'}</h1><p className={styles.subtitle}>Срок указывается в часовом поясе браузера.</p></div>
-      {task && <Button variant="secondary" disabled={pdf.saving}
-        onClick={() => void pdf.run(() => reportsApi.downloadTask(task.task_id), 'PDF скачивается.', () => {}, () => {})}>
-        {pdf.saving ? 'Подготовка PDF…' : 'Скачать PDF'}
+      {task && <Button variant="secondary" disabled={pdf.downloading}
+        onClick={() => pdf.start(() => reportsApi.downloadTask(task.task_id))}>
+        Скачать карточку (PDF)
       </Button>}
     </div>
-    {pdf.error && <p className={styles.formError} role="alert">{pdf.error}</p>}
+    {pdf.downloading && <Loader label="Подготовка PDF…" />}
+    {pdf.error && <ErrorState title="Не удалось скачать PDF" message={pdf.error} retry={pdf.retry} />}
     <section className={styles.panel + ' ' + styles.formPanel}>
       <form ref={form} onSubmit={submit} className={styles.form} noValidate>
         <SelectField name="project_id" label="Проект" required value={draft.project_id} disabled={Boolean(task) || mutation.saving}
