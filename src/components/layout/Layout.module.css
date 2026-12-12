@@ -9,6 +9,11 @@
 .navLink:hover { color: var(--primary); background: #fafaff; }
 .active { color: var(--primary); font-weight: 600; }
 .active::after { content: ''; position: absolute; height: 3px; background: var(--primary); bottom: 0; left: .8rem; right: .8rem; border-radius: 3px 3px 0 0; }
+.account, .accountLinks { margin-left: auto; }
+.accountLinks { display: flex; gap: .85rem; align-items: center; font-size: .875rem; }
+.accountLinks a { color: var(--muted); text-decoration: none; }
+.accountLinks a:hover, .accountLinks a[aria-current="page"] { color: var(--primary); }
+@media (max-width: 760px) { .nav { order: 1; } }
 .workspace { margin-left: auto; color: var(--muted); font-size: .8125rem; white-space: nowrap; padding: .4rem .6rem; border: 1px solid var(--border); border-radius: .4rem; }
 .main { flex: 1; width: 100%; max-width: 1240px; margin: auto; padding: 1.7rem 2rem 3.5rem; outline: none; }
 .demo { display: flex; align-items: flex-start; gap: .6rem; font-size: .8125rem; line-height: 1.65; color: #58627c; background: #eef1f8; padding: .7rem 1rem; border-radius: .5rem; margin-bottom: 2.1rem; }

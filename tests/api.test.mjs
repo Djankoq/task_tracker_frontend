@@ -5,6 +5,7 @@ import { createServer } from 'vite'
 const server = await createServer({ server: { middlewareMode: true, hmr: false, watch: null } })
 after(() => server.close())
 const client = await server.ssrLoadModule('/src/api/client.ts')
+const { authApi } = await server.ssrLoadModule('/src/api/auth.ts')
 const { usersApi } = await server.ssrLoadModule('/src/api/users.ts')
 const { projectsApi } = await server.ssrLoadModule('/src/api/projects.ts')
 const { tasksApi } = await server.ssrLoadModule('/src/api/tasks.ts')
@@ -29,7 +30,7 @@ test('CRUD services use correct URLs, verbs, pagination and request bodies', asy
     await service.update(7, { name: 'Update' })
     await service.delete(7)
     assert.deepEqual(requests.map((request) => [request.method, request.url]), [
-      ['get', '/' + resource + '/'], ['get', '/' + resource + '/7'],
+      ['get', resource === 'users' ? '/admin/users' : '/' + resource + '/'], ['get', '/' + resource + '/7'],
       ['post', '/' + resource + '/'], ['put', '/' + resource + '/7'], ['delete', '/' + resource + '/7'],
     ])
     assert.deepEqual(requests[0].params, params)
@@ -38,6 +39,47 @@ test('CRUD services use correct URLs, verbs, pagination and request bodies', asy
     assert.deepEqual(JSON.parse(requests[3].data), { name: 'Update' })
     await assert.rejects(service.getById(-1), /ID/)
     await assert.rejects(service.delete(Number.MAX_SAFE_INTEGER + 1), /ID/)
+  }
+})
+test('auth requests keep public credentials separate from protected JWT requests', async () => {
+  const calls = []
+  client.setSessionToken('existing-session')
+  client.apiClient.defaults.adapter = (config) => {
+    calls.push([config.url, config.headers.get('Authorization'), config.data])
+    return respond(config, { access_token: 'test-jwt' })
+  }
+  try {
+    const payload = { login: 'member', password: 'password-test' }
+    const issued = await authApi.login(payload)
+    await authApi.register({ ...payload, display_name: 'Member' })
+    await authApi.me(undefined, issued.access_token)
+    await authApi.logout(issued.access_token)
+    assert.deepEqual(calls.map(([url, auth]) => [url, auth]), [
+      ['/auth/login', false], ['/auth/register', false],
+      ['/auth/me', 'Bearer test-jwt'], ['/auth/logout', 'Bearer test-jwt'],
+    ])
+    assert.deepEqual(JSON.parse(calls[0][2]), payload)
+  } finally {
+    client.setSessionToken(null)
+  }
+})
+test('a protected 401 clears the JWT and emits the expiration event', async () => {
+  const previousWindow = globalThis.window
+  const browser = new EventTarget()
+  globalThis.window = browser
+  let expirations = 0
+  browser.addEventListener('task-tracker:unauthorized', () => { expirations++ })
+  client.setSessionToken('expired-test-token')
+  client.apiClient.defaults.adapter = (config) => Promise.reject(new axios.AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, null, {
+    status: 401, data: { code: 'unauthorized', message: 'Invalid or expired session' },
+  }))
+  try {
+    await assert.rejects(authApi.me(), /Войдите снова/)
+    assert.equal(client.getSessionToken(), null)
+    assert.equal(expirations, 1)
+  } finally {
+    globalThis.window = previousWindow
+    client.setSessionToken(null)
   }
 })
 test('request interceptor adds current Bearer token without overwriting an explicit token', async () => {

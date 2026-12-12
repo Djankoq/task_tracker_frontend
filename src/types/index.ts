@@ -1,5 +1,6 @@
-export interface User { user_id: number; login: string; display_name: string; is_admin: boolean }
-export interface UserCreate { login: string; display_name: string; is_admin: boolean; password: string }
+export type UserRole = 'user' | 'manager' | 'admin'
+export interface User { user_id: number; login: string; display_name: string; is_admin: boolean; role: UserRole; is_active: boolean }
+export interface UserCreate { login: string; display_name: string; role?: UserRole; is_active?: boolean; is_admin?: boolean; password: string }
 export type UserUpdate = Omit<UserCreate, 'password'> & { password?: string }
 export interface Project { project_id: number; name: string; description: string }
 export type ProjectDraft = Omit<Project, 'project_id'>

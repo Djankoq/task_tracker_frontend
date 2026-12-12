@@ -8,7 +8,7 @@ import { EditLoader } from '../../components/forms/EditLoader'
 import { SelectField, TextareaField } from '../../components/forms/FormControls'
 import { Button, Input, Loader } from '../../components/ui'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { useSession } from '../../contexts/SessionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { useQuery } from '../../hooks/useQuery'
 import { useReportDownload } from '../../hooks/useReportDownload'
 import { useMutation } from '../../hooks/useMutation'
@@ -26,7 +26,7 @@ export function TaskForm() {
 }
 function TaskEditor({ task }: { task?: Task }) {
   const navigate = useNavigate()
-  const { user } = useSession()
+  const { user } = useAuth()
   const form = useRef<HTMLFormElement>(null)
   const [draft, setDraft] = useState({
     title: task?.title || '', description: task?.description || '',

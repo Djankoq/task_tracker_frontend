@@ -16,6 +16,8 @@ const messages: Record<string, string> = {
   'Project not found': 'Проект не найден или недоступен.',
   'Task not found': 'Задача не найдена или недоступна.',
   'Administrator required': 'Для этой операции нужны права администратора.',
+  'Manager role required': 'Для просмотра отчётов нужна роль менеджера.',
+  'Incorrect login or password': 'Неверный логин или пароль.',
   'Project manager required': 'Для этой операции нужна роль руководителя проекта.',
   'Only a project manager can create tasks': 'Создавать задачи может руководитель проекта.',
   'This user cannot edit the task': 'Изменять задачу может руководитель или назначенный исполнитель.',
@@ -26,6 +28,7 @@ const messages: Record<string, string> = {
   'Invalid reference to a related record': 'Связанная запись не существует. Обновите данные формы.',
   'You cannot delete your own account': 'Нельзя удалить свою учётную запись.',
   'You cannot remove your own administrator role': 'Нельзя снять с себя роль администратора.',
+  'You cannot deactivate your own account': 'Нельзя заблокировать собственную учётную запись.',
   'Invalid request data': 'Проверьте введённые данные.',
 }
 export class ApiError extends Error {
@@ -68,7 +71,7 @@ apiClient.interceptors.response.use((response) => response, async (cause: unknow
     body = payload
   }
   let message = messages[body?.message || ''] || body?.message || 'Не удалось выполнить запрос.'
-  if (status === 401) message = 'Сеанс недействителен или истёк. Подключитесь с действующим токеном.'
+  if (status === 401 && body?.message !== 'Incorrect login or password') message = 'Сеанс недействителен или истёк. Войдите снова.'
   if (status === 403 && !messages[body?.message || '']) message = 'Недостаточно прав для этой операции.'
   if (status >= 500) message = 'Ошибка сервера. Повторите запрос позже.'
   if (!status) message = cause.code === 'ECONNABORTED'

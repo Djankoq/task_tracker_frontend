@@ -2,11 +2,11 @@ import { useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { analyticsApi } from '../../api/analytics'
 import { tasksApi } from '../../api/tasks'
-import { useSession } from '../../contexts/SessionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { useQuery } from '../../hooks/useQuery'
 import { Badge, ButtonLink, Icon, Loader, Table, type Column, type IconName } from '../../components/ui'
 import { ErrorState } from '../../components/ui/ErrorState'
-import { statusLabels } from '../../types/labels'
+import { hasRole, statusLabels } from '../../types/labels'
 import type { Task } from '../../types'
 import common from '../Pages.module.css'
 import styles from './Home.module.css'
@@ -16,21 +16,23 @@ const columns: Column<Task>[] = [
   { key: 'status', header: 'Статус', render: (task) => <Badge tone={task.status === 'done' ? 'green' : 'purple'}>{statusLabels[task.status]}</Badge> },
 ]
 export function Home() {
-  const { user } = useSession()
+  const { user } = useAuth()
+  const showReports = Boolean(user && hasRole(user.role, 'manager'))
   const load = useCallback(async (signal: AbortSignal) => {
-    const [summary, statuses, tasks] = await Promise.all([
-      analyticsApi.summary(signal), analyticsApi.tasksByStatus(signal),
+    const [stats, tasks] = await Promise.all([
+      showReports ? Promise.all([analyticsApi.summary(signal), analyticsApi.tasksByStatus(signal)]) : null,
       tasksApi.getAll({ page: 1, per_page: 5, sort_by: 'task_id', sort_order: 'desc' }, signal),
     ])
-    return { summary, statuses, tasks }
-  }, [])
+    return { stats, tasks }
+  }, [showReports])
   const query = useQuery(load)
   const data = query.data
-  const counts: { label: string; value: number; icon: IconName; to: string; color: string }[] = data ? [
-    { label: 'Проекты', value: data.summary.total_projects, icon: 'folder', to: '/projects', color: 'purple' },
-    { label: 'Всего задач', value: data.summary.total_tasks, icon: 'check', to: '/tasks', color: 'blue' },
-    { label: 'В работе', value: data.statuses.find((item) => item.status === 'in_progress')?.task_count || 0, icon: 'clock', to: '/tasks?status=in_progress', color: 'amber' },
-    { label: 'Завершено', value: data.statuses.find((item) => item.status === 'done')?.task_count || 0, icon: 'chart', to: '/tasks?status=done', color: 'teal' },
+  const [summary, statuses] = data?.stats || []
+  const counts: { label: string; value: number; icon: IconName; to: string; color: string }[] = summary && statuses ? [
+    { label: 'Проекты', value: summary.total_projects, icon: 'folder', to: '/projects', color: 'purple' },
+    { label: 'Всего задач', value: summary.total_tasks, icon: 'check', to: '/tasks', color: 'blue' },
+    { label: 'В работе', value: statuses.find((item) => item.status === 'in_progress')?.task_count || 0, icon: 'clock', to: '/tasks?status=in_progress', color: 'amber' },
+    { label: 'Завершено', value: statuses.find((item) => item.status === 'done')?.task_count || 0, icon: 'chart', to: '/tasks?status=done', color: 'teal' },
   ] : []
   return <>
     <div className={common.heading}><div><p className={common.eyebrow}>ВАШЕ РАБОЧЕЕ ПРОСТРАНСТВО</p><h1>Здравствуйте, {user?.display_name}.</h1><p className={common.subtitle}>Проекты, задачи и команда — в одном месте. Все показатели получены из API.</p></div></div>
@@ -39,7 +41,7 @@ export function Home() {
       <div className={styles.illustration} aria-hidden="true"><div className={styles.orbit} /><div className={styles.miniBoard}><div className={styles.boardTop}><span />Работа команды</div><div className={styles.boardRow}><b className={styles.done}>✓</b><span>Общая цель<small>Всё начинается с проекта</small></span></div><div className={styles.boardRow}><b className={styles.done}>✓</b><span>Понятные приоритеты<small>У каждой задачи свой срок</small></span></div><div className={styles.boardRow}><b className={styles.unchecked} /><span>Следующий шаг<small>Двигайтесь вперёд вместе</small></span></div></div></div>
     </section>
     {query.loading ? <Loader /> : query.error ? <ErrorState message={query.error} retry={query.refresh} /> : data && <>
-      <section className={styles.stats} aria-label="Показатели API">{counts.map((stat) => <Link to={stat.to} key={stat.label} className={styles.stat}><div className={styles.statTop}><span>{stat.label}</span><span className={styles.statIcon + ' ' + styles[stat.color]}><Icon name={stat.icon} size={19} /></span></div><strong>{stat.value}</strong><p>Доступно для вашего сеанса</p></Link>)}</section>
+      {counts.length > 0 && <section className={styles.stats} aria-label="Показатели API">{counts.map((stat) => <Link to={stat.to} key={stat.label} className={styles.stat}><div className={styles.statTop}><span>{stat.label}</span><span className={styles.statIcon + ' ' + styles[stat.color]}><Icon name={stat.icon} size={19} /></span></div><strong>{stat.value}</strong><p>Доступно для вашего сеанса</p></Link>)}</section>}
       <section className={common.panel}><div className={common.panelHeader}><h2>Последние задачи</h2><Link to="/tasks">Все задачи</Link></div><Table columns={columns} rows={data.tasks.items} rowKey={(task) => task.task_id} caption="Последние задачи" emptyMessage="Задач пока нет. Создайте первую задачу в разделе «Задачи»." /></section>
     </>}
   </>

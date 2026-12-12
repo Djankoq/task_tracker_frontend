@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Header } from './Header'
 import { Footer } from './Footer'
 import { Icon } from '../ui'
-import { useSession } from '../../contexts/SessionContext'
+import { useAuth } from '../../contexts/AuthContext'
+import { userRoleLabels } from '../../types/labels'
 import styles from './Layout.module.css'
 export function Layout() {
   const { pathname } = useLocation()
-  const { user } = useSession()
+  const { user } = useAuth()
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -15,7 +16,8 @@ export function Layout() {
     const titles: Record<string, string> = {
       '/': 'Обзор', '/users': 'Пользователи', '/users/new': 'Новый пользователь',
       '/projects': 'Проекты', '/projects/new': 'Новый проект', '/tasks': 'Задачи',
-      '/tasks/new': 'Новая задача', '/reports': 'Отчёты', '/connection': 'Подключение к API',
+      '/tasks/new': 'Новая задача', '/reports': 'Отчёты', '/reports/priorities': 'Задачи по приоритетам',
+      '/reports/projects': 'Отчёт по проектам', '/login': 'Вход', '/register': 'Регистрация',
     }
     const title = titles[pathname] || (/^\/(users|projects|tasks)\/[^/]+\/edit$/.test(pathname) ? 'Редактирование' : 'Страница не найдена')
     document.title = title + ' | Task Tracker'
@@ -23,7 +25,7 @@ export function Layout() {
   return <div className={styles.layout}>
     <a href="#main" className={styles.skip}>Перейти к содержимому</a><Header />
     <main ref={main} id="main" tabIndex={-1} className={styles.main}>
-      {user && <div className={styles.demo}><Icon name="info" size={17} /><span><strong>Подключено к API.</strong> {user.display_name} · {user.is_admin ? 'Администратор' : 'Участник проектов'} · <Link to="/connection">Сменить сеанс</Link></span></div>}
+      {user && <div className={styles.demo}><Icon name="info" size={17} /><span><strong>{user.display_name}</strong> · {userRoleLabels[user.role]}</span></div>}
       <Outlet />
     </main><Footer />
   </div>

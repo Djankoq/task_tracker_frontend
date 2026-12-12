@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { projectsApi, projectSortFields } from '../../api/projects'
 import { ResourceList } from '../../components/lists/ResourceList'
 import type { ListFilter, RangeFilter } from '../../components/lists/FiltersPanel'
-import { useSession } from '../../contexts/SessionContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { booleanFilter, positiveId, readListParams } from '../../utils/listParams'
 import { nonNegativeInteger } from '../../utils/filterParams'
 import type { Column } from '../../components/ui'
@@ -28,7 +28,7 @@ function loadPage(query: URLSearchParams, signal: AbortSignal) {
   }, signal)
 }
 export function Projects() {
-  const { user } = useSession()
+  const { user } = useAuth()
   return <ResourceList title="Проекты" subtitle="Создавайте проекты и переходите к их задачам."
     basePath="/projects" columns={columns} loadPage={loadPage} remove={projectsApi.delete}
     rowId={(row) => row.project_id} rowName={(row) => row.name} filters={filters} ranges={ranges}
