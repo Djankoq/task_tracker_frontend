@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { projectsApi } from '../../api/projects'
+import { reportsApi } from '../../api/reports'
 import { tasksApi } from '../../api/tasks'
 import { collectPages } from '../../api/options'
 import { EditLoader } from '../../components/forms/EditLoader'
@@ -34,6 +35,7 @@ function TaskEditor({ task }: { task?: Task }) {
   })
   const [errors, setErrors] = useState<FieldErrors>({})
   const mutation = useMutation()
+  const pdf = useMutation()
   const projects = useQuery(loadProjects)
   const projectId = positiveId(draft.project_id)
   const loadMembers = useCallback((signal: AbortSignal) => projectsApi.members(projectId!, signal), [projectId])
@@ -82,7 +84,14 @@ function TaskEditor({ task }: { task?: Task }) {
   if (projects.error) return <ErrorState message={projects.error} retry={projects.refresh} />
   return <>
     <Link to="/tasks" className={styles.back}>К списку задач</Link>
-    <div className={styles.heading}><div><h1>{task ? 'Редактирование задачи' : 'Новая задача'}</h1><p className={styles.subtitle}>Новая задача создаётся в статусе «К выполнению». Срок указывается в часовом поясе браузера.</p></div></div>
+    <div className={styles.heading}>
+      <div><h1>{task ? 'Карточка задачи' : 'Новая задача'}</h1><p className={styles.subtitle}>Срок указывается в часовом поясе браузера.</p></div>
+      {task && <Button variant="secondary" disabled={pdf.saving}
+        onClick={() => void pdf.run(() => reportsApi.downloadTask(task.task_id), 'PDF скачивается.', () => {}, () => {})}>
+        {pdf.saving ? 'Подготовка PDF…' : 'Скачать PDF'}
+      </Button>}
+    </div>
+    {pdf.error && <p className={styles.formError} role="alert">{pdf.error}</p>}
     <section className={styles.panel + ' ' + styles.formPanel}>
       <form ref={form} onSubmit={submit} className={styles.form} noValidate>
         <SelectField name="project_id" label="Проект" required value={draft.project_id} disabled={Boolean(task) || mutation.saving}

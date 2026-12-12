@@ -1,0 +1,69 @@
+.panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.15rem 1.5rem;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #fafbfe;
+}
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.heading h3 { margin: 0; }
+.fields, .ranges { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.fields > div { flex: 1 1 205px; max-width: 360px; }
+.select { display: grid; gap: .45rem; flex: 0 1 175px; font-size: .875rem; font-weight: 600; }
+.select select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: .55rem;
+  padding: .6rem .8rem;
+  color: var(--text);
+  font-size: .9375rem;
+  font-weight: 400;
+}
+.exact { display: flex; align-items: flex-start; gap: .5rem; }
+.exact > div { max-width: 9.25rem; }
+.exact button { margin-top: 1.76rem; }
+.range {
+  display: flex;
+  align-items: flex-start;
+  gap: .65rem;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: white;
+  flex-wrap: wrap;
+}
+.range fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.range legend { padding: 0; font-size: .875rem; font-weight: 650; margin-bottom: .5rem; }
+.rangeInputs { display: flex; flex-wrap: wrap; gap: .55rem; }
+.rangeInputs > div { flex: 1 1 7.5rem; min-width: 0; }
+.rangeInputs input[type='date'] { min-width: 8.7rem; }
+.range button { margin-top: 3.52rem; }
+.error { color: #a32b43; font-size: .875rem; margin: .5rem 0 0; max-width: 18rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; margin: 0; }
+.chips li { max-width: 100%; }
+.chip {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .38rem .65rem;
+  max-width: 100%;
+  border: 1px solid #dcd9f6;
+  border-radius: 1rem;
+  background: #eeeafa;
+  color: #434195;
+  font-size: .875rem;
+  cursor: pointer;
+  text-align: left;
+}
+.chip:hover { background: #e4dff8; }
+.chip span:first-child { overflow-wrap: anywhere; }
+.chip span:last-child { font-size: 1.1rem; line-height: 1; }
+@media (max-width: 600px) {
+  .panel { padding: 1rem; }
+  .fields > div { max-width: none; }
+  .ranges, .range { width: 100%; }
+  .range fieldset { width: 100%; }
+  .range button { margin-top: 0; }
+}

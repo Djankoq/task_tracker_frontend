@@ -6,6 +6,7 @@ import { statusLabels } from '../../types/labels'
 import type { RankedProject } from '../../types'
 import styles from '../Pages.module.css'
 import report from './Reports.module.css'
+import { ReportsNav } from './ReportsNav'
 async function loadReport(signal: AbortSignal) {
   const [summary, statuses, ranked] = await Promise.all([
     analyticsApi.summary(signal), analyticsApi.tasksByStatus(signal), analyticsApi.topProjects(5, signal),
@@ -20,7 +21,8 @@ export function Reports() {
   const query = useQuery(loadReport)
   const data = query.data
   return <>
-    <div className={styles.heading}><div><p className={styles.eyebrow}>ОБЩАЯ КАРТИНА</p><h1>Отчёты</h1><p className={styles.subtitle}>Статистика проектов, доступных вашему сеансу.</p></div></div>
+    <ReportsNav />
+    <div className={styles.heading}><div><h1>Отчёт по проектам</h1><p className={styles.subtitle}>Статистика проектов, доступных вашему сеансу.</p></div></div>
     {query.loading ? <Loader /> : query.error ? <ErrorState message={query.error} retry={query.refresh} /> : data && <>
       <div className={styles.cards}>
         <section className={styles.panel}><div className={styles.panelHeader}><h2>Задачи по статусам</h2></div><div className={report.statuses}>{Object.entries(statusLabels).map(([status, label]) => {

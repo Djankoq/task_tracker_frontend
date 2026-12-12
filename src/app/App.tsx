@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { NotificationProvider } from '../contexts/NotificationProvider'
 import { SessionProvider } from '../contexts/SessionProvider'
@@ -11,8 +12,13 @@ import { ProjectForm } from '../pages/Projects/ProjectForm'
 import { Tasks } from '../pages/Tasks/Tasks'
 import { TaskForm } from '../pages/Tasks/TaskForm'
 import { Reports } from '../pages/Reports/Reports'
+import { PriorityReport } from '../pages/Reports/PriorityReport'
 import { Connection } from '../pages/Connection/Connection'
 import { NotFound } from '../pages/NotFound/NotFound'
+import { Loader } from '../components/ui'
+
+const TaskDashboard = lazy(() => import('../pages/Reports/TaskDashboard'))
+
 export function App() {
   return <BrowserRouter><NotificationProvider><SessionProvider>
     <Routes><Route element={<Layout />}>
@@ -23,7 +29,9 @@ export function App() {
         <Route path="tasks" element={<Tasks />} />
         <Route path="tasks/new" element={<TaskForm />} />
         <Route path="tasks/:id/edit" element={<TaskForm />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="reports" element={<Suspense fallback={<Loader />}><TaskDashboard /></Suspense>} />
+        <Route path="reports/priorities" element={<PriorityReport />} />
+        <Route path="reports/projects" element={<Reports />} />
         <Route element={<RequireSession admin />}>
           <Route path="users" element={<UsersList />} />
           <Route path="users/new" element={<UserForm />} />
